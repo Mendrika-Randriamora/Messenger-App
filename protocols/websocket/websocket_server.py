@@ -166,6 +166,12 @@ class WebSocketServer:
         client_ref = str(payload_dict.get("client_ref", ""))
         try:
             self._enforce_socket_rate(user.id)
+            command_response = self.context.command_manager.dispatch(
+                user, str(payload_dict.get("body") or "")
+            )
+            if command_response is not None:
+                # System command response (e.g. /set-led, /check-status) already published.
+                return
             self.context.messages.send_message(user, payload_dict)
         except MessengerError as exc:
             self._emit_error(client_ref, exc)

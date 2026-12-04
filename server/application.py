@@ -25,6 +25,8 @@ from core.pending_message_queue import PendingMessageQueue
 from core.protocol_manager import ProtocolManager
 from core.transfer_manager import TransferManager
 from core.user_manager import UserManager
+from core.command_manager import CommandManager
+from core.firebase_client import FirebaseDeviceClient
 from models.user import NetworkCapability
 from security.rate_limiter import SlidingWindowRateLimiter
 from security.session_security import OriginPolicy
@@ -50,6 +52,7 @@ class ApplicationContext:
     files: FileManager
     delivery: DeliveryManager
     messages: MessageManager
+    command_manager: CommandManager
     connections: ConnectionManager
     rate_limiter: SlidingWindowRateLimiter
     login_limiter: SlidingWindowRateLimiter
@@ -205,6 +208,13 @@ def create_application(
         is_known_user=sessions.identity_exists,
         event_manager=events,
     )
+    firebase_client = FirebaseDeviceClient(settings=settings)
+    command_manager = CommandManager(
+        firebase=firebase_client,
+        delivery=delivery,
+        rate_limiter=rate_limiter,
+        settings=settings,
+    )
 
     context = ApplicationContext(
         settings=settings,
@@ -217,6 +227,7 @@ def create_application(
         files=files,
         delivery=delivery,
         messages=messages,
+        command_manager=command_manager,
         connections=connections,
         rate_limiter=rate_limiter,
         login_limiter=login_limiter,
