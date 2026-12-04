@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     rate_limit_logins_per_minute: int = Field(default=20, ge=1)
     rate_limit_socket_events_per_10s: int = Field(default=80, ge=1)
     max_connections_per_ip: int = Field(default=20, ge=1)
+    rate_limit_commands_per_window: int = Field(default=1, ge=1)
+    rate_limit_commands_window_seconds: float = Field(default=2.0, gt=0)
 
     # --- Offline (RAM) queue ----------------------------------------------
     pending_ttl_seconds: int = Field(default=86_400, ge=1)
@@ -118,6 +120,10 @@ class Settings(BaseSettings):
     websocket_ping_interval: int = Field(default=25, ge=5)
     websocket_ping_timeout: int = Field(default=60, ge=5)
     verbose_socketio_logs: bool = False
+
+    # --- Firebase (commandes ESP32 : /set-led, /check-status) --------------
+    firebase_key_path: str = ""
+    firebase_database_url: str = ""
 
     # ------------------------------------------------------------------
     # Validators

@@ -73,6 +73,16 @@ class RateLimitError(MessengerError):
         return "Trop de requêtes. Réessayez dans quelques instants."
 
 
+class ServiceError(MessengerError):
+    """External dependency (Firebase Realtime Database) unavailable or failing."""
+
+    code = "service_error"
+    http_status = 503
+
+    def default_message(self) -> str:
+        return "Le service de données est actuellement indisponible."
+
+
 class FileValidationError(ValidationError):
     code = "file_rejected"
 
