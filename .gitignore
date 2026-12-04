@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets & local configuration
+.env
+*.pem
+*.key
+storage/keys/
+logs/
+storage/tmp/
+storage/ftp/
+storage/sftp/
+!storage/.gitkeep
+!storage/keys/.gitkeep
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+esp32-project-717df-firebase-adminsdk-fbsvc-2f56f65b03.json

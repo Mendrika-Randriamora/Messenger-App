@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Métriques réseau{% endblock %}
+{% block head %}
+<style>
+.metrics-shell{max-width:1100px;margin:0 auto;padding:28px 20px}
+.metrics-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.metric-card{border:1px solid var(--bs-border-color);border-radius:14px;padding:18px;background:var(--bs-body-bg);min-width:0}
+.metric-label{font-size:.82rem;color:var(--bs-secondary-color);margin-bottom:8px}
+.metric-value{font-size:1.65rem;font-weight:650;letter-spacing:-.04em;overflow-wrap:anywhere}
+.metric-unit{font-size:.82rem;color:var(--bs-secondary-color);font-weight:400}
+.metric-wide{grid-column:1/-1}
+.metric-log{max-height:260px;overflow:auto;font: .82rem ui-monospace,monospace}
+.metric-log div{padding:5px 0;border-bottom:1px solid var(--bs-border-color)}
+.metric-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#dc3545;margin-right:7px}
+.metric-dot.online{background:#198754}
+.metric-muted{color:var(--bs-secondary-color)}
+@media(max-width:575px){.metrics-shell{padding:18px 12px}.metric-value{font-size:1.35rem}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="metrics-shell">
+    <div class="metrics-top">
+        <div>
+            <a href="/messenger" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Retour à la messagerie</a>
+            <h1 class="h3 mb-1">Métriques réseau</h1>
+            <p class="text-secondary mb-0">Surveillance en temps réel de la session et du transport.</p>
+        </div>
+        <div class="small"><span class="metric-dot" id="status-dot"></span><strong id="status">Initialisation…</strong></div>
+    </div>
+    <div class="metrics-grid">
+        <section class="metric-card"><div class="metric-label">Latence aller-retour (RTT)</div><div class="metric-value" id="rtt">— <span class="metric-unit">ms</span></div><div class="metric-muted small">Mesure ping/pong du moteur Socket.IO</div></section>
+        <section class="metric-card"><div class="metric-label">Transport actif</div><div class="metric-value" id="transport">—</div><div class="metric-muted small" id="transport-detail">En attente</div></section>
+        <section class="metric-card"><div class="metric-label">Débit entrant estimé</div><div class="metric-value" id="rx-rate">0 <span class="metric-unit">Ko/s</span></div><div class="metric-muted small">Données applicatives reçues</div></section>
+        <section class="metric-card"><div class="metric-label">Débit sortant estimé</div><div class="metric-value" id="tx-rate">0 <span class="metric-unit">Ko/s</span></div><div class="metric-muted small">Données applicatives émises</div></section>
+        <section class="metric-card"><div class="metric-label">Trames / événements reçus</div><div class="metric-value" id="rx-frames">0</div><div class="metric-muted small" id="rx-bytes">0 octet</div></section>
+        <section class="metric-card"><div class="metric-label">Trames / événements envoyés</div><div class="metric-value" id="tx-frames">0</div><div class="metric-muted small" id="tx-bytes">0 octet</div></section>
+        <section class="metric-card"><div class="metric-label">Utilisateurs connectés</div><div class="metric-value" id="users">—</div><div class="metric-muted small">Présence annoncée par le serveur</div></section>
+        <section class="metric-card"><div class="metric-label">Durée de la session</div><div class="metric-value" id="uptime">00:00</div><div class="metric-muted small" id="connected-since">Depuis la connexion</div></section>
+        <section class="metric-card metric-wide"><div class="d-flex justify-content-between align-items-center mb-2"><strong>Journal réseau</strong><button class="btn btn-sm btn-outline-secondary" id="clear-log">Effacer</button></div><div class="metric-log" id="log"><div>En attente de connexion…</div></div></section>
+        <section class="metric-card metric-wide"><div class="small metric-muted"><strong>À propos des mesures :</strong> les compteurs comptabilisent les événements Socket.IO et la taille JSON estimée de leurs données. Ils ne représentent pas le nombre exact d'octets des trames TCP/WebSocket sur le fil (en-têtes, masquage, TLS et fragmentation exclus). Le débit est calculé sur les données applicatives observées dans le navigateur.</div></section>
+    </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/metrics.js') }}"></script>
+{% endblock %}

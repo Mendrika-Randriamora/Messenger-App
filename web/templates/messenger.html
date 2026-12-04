@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Messagerie{% endblock %}
+{% block body_class %}{% endblock %}
+
+{% block head %}
+<meta name="pm-max-file-size-mb" content="{{ max_file_size_mb }}">
+<meta name="pm-max-message-length" content="{{ max_message_length }}">
+<meta name="pm-max-recipients" content="{{ max_recipients }}">
+<meta name="pm-max-username-length" content="{{ max_username_length }}">
+<meta name="pm-file-retention-seconds" content="{{ file_retention_seconds }}">
+{% endblock %}
+
+{% block content %}
+<div class="app-layout" id="app-layout">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- ================= Left: navigation ================= -->
+    <aside class="pane pane-sidebar" id="sidebar" aria-label="Navigation">
+        <div class="pane-header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
+                <div class="overflow-hidden">
+                    <div class="brand-name">{{ app_name }}</div>
+                    <span class="pane-subtitle" id="self-label">Connexion…</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <button class="btn-icon" id="theme-toggle" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
+                    <i class="bi bi-circle-half" aria-hidden="true"></i>
+                </button>
+                <button class="btn-icon" id="logout-button" type="button" aria-label="Se déconnecter" title="Se déconnecter">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="sidebar-actions">
+            <button class="btn btn-primary btn-sm" id="new-conversation-button" type="button">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> Nouvelle conversation
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" id="refresh-users-button" type="button"
+                    aria-label="Actualiser les utilisateurs" title="Actualiser les utilisateurs">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="px-3 pb-2">
+            <a class="btn btn-outline-secondary btn-sm w-100 text-start" href="/metrics">
+                <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i> Métriques réseau
+            </a>
+        </div>
+
+        <div class="sidebar-scroll" id="sidebar-scroll">
+            <div class="section-label">
+                <span>Conversations</span>
+                <span class="count-badge" id="conversation-count">1</span>
+            </div>
+            <div id="conversation-list"></div>
+
+            <div class="section-label">
+                <span>Utilisateurs connectés</span>
+                <span class="count-badge" id="user-count">0</span>
+            </div>
+            <div id="user-list"></div>
+        </div>
+
+        <div class="pane-footer">
+            <div class="d-flex align-items-center justify-content-between small text-muted">
+                <span id="connection-state"><i class="bi bi-circle-fill" aria-hidden="true"></i> Hors ligne</span>
+                <span class="tag">{{ app_version }}</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================= Center: conversation ================= -->
+    <main class="pane pane-chat" id="main-content" aria-label="Conversation">
+        <header class="chat-header">
+            <button class="btn-icon d-md-none" id="open-sidebar-button" type="button" aria-label="Ouvrir la navigation">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+                <span class="avatar avatar-public" id="chat-avatar" aria-hidden="true"><i class="bi bi-people"></i></span>
+                <div class="chat-heading">
+                    <h2 id="chat-title">Conversation publique</h2>
+                    <div class="chat-sub" id="chat-subtitle">Tous les utilisateurs connectés</div>
+                </div>
+            </div>
+            <button class="btn-icon" id="toggle-info-button" type="button" aria-label="Afficher les informations" title="Informations">
+                <i class="bi bi-info-square" aria-hidden="true"></i>
+            </button>
+        </header>
+
+        <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+        <div class="composer">
+            <div class="multi-target-banner" id="multi-target-banner" hidden>
+                <i class="bi bi-diagram-2" aria-hidden="true"></i>
+                <span class="flex-grow-1" id="multi-target-text">Envoi à plusieurs destinataires, conversations séparées.</span>
+                <button class="btn-icon" id="clear-targets-button" type="button" aria-label="Revenir à la conversation simple">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="reply-preview" id="reply-preview" hidden>
+                <i class="bi bi-reply" aria-hidden="true"></i>
+                <div class="reply-content">
+                    <span class="reply-author" id="reply-author"></span>
+                    <span class="reply-text" id="reply-text"></span>
+                </div>
+                <button class="btn-icon" id="cancel-reply-button" type="button" aria-label="Annuler la réponse">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="upload-status" id="upload-status" hidden>
+                <div class="upload-row">
+                    <i class="bi bi-paperclip" aria-hidden="true"></i>
+                    <span class="upload-label" id="upload-label"></span>
+                    <span id="upload-percent">0 %</span>
+                    <button class="btn-icon" id="cancel-upload-button" type="button" aria-label="Annuler le transfert">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="progress mt-1" role="progressbar" aria-label="Progression du transfert"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upload-progress">
+                    <div class="progress-bar" id="upload-progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <form id="composer-form" autocomplete="off">
+                <div class="composer-row">
+                    <button class="btn-icon" id="attach-button" type="button" aria-label="Joindre un fichier"
+                            title="Joindre un fichier (max. {{ max_file_size_mb }} Mo)">
+                        <i class="bi bi-paperclip" aria-hidden="true"></i>
+                    </button>
+                    <input type="file" id="file-input" hidden>
+                    <textarea class="form-control" id="message-input" rows="1"
+                              placeholder="Écrire un message…" aria-label="Message"
+                              maxlength="{{ max_message_length }}"></textarea>
+                    <button class="btn btn-primary" id="send-button" type="submit" aria-label="Envoyer">
+                        <i class="bi bi-send" aria-hidden="true"></i>
+                        <span class="d-none d-lg-inline">Envoyer</span>
+                    </button>
+                </div>
+                <div class="composer-footnote">
+                    <span>Entrée pour envoyer · Maj+Entrée pour un saut de ligne</span>
+                    <span class="char-count" id="char-count">0 / {{ max_message_length }}</span>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- ================= Right: information ================= -->
+    <aside class="pane pane-info" id="info-pane" aria-label="Informations">
+        <div class="pane-header">
+            <h3 class="pane-title" id="info-title">Informations</h3>
+            <button class="btn-icon" id="close-info-button" type="button" aria-label="Masquer les informations">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="info-body" id="info-body">
+            <div class="info-block">
+                <div class="info-block-title">Destinataire</div>
+                <div class="info-block-body">
+                    <div class="info-row"><span class="info-key">Pseudonyme</span><span class="info-value" id="info-name">—</span></div>
+                    <div class="info-row"><span class="info-key">Adresse observée</span><span class="info-value" id="info-ip">—</span></div>
+                    <div class="info-row"><span class="info-key">Adresse locale</span><span class="info-value" id="info-local-ip">—</span></div>
+                    <div class="info-row"><span class="info-key">Identifiant</span><span class="info-value" id="info-user-id">—</span></div>
+                    <div class="info-row"><span class="info-key">Capacités</span><span class="info-value" id="info-capabilities">—</span></div>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-block-title">Transferts de la session</div>
+                <div class="info-block-body" id="info-transfers">
+                    <p class="text-muted mb-0 small">Aucun transfert pour le moment.</p>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-block-title">Fichiers échangés</div>
+                <div class="info-block-body" id="info-files">
+                    <p class="text-muted mb-0 small">Aucun fichier échangé.</p>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-block-title">Serveur</div>
+                <div class="info-block-body">
+                    <div class="info-row"><span class="info-key">Nom</span><span class="info-value" id="server-name">—</span></div>
+                    <div class="info-row"><span class="info-key">Protocoles</span><span class="info-value" id="server-protocols">—</span></div>
+                    <div class="info-row"><span class="info-key">Relais</span><span class="info-value" id="server-relay">—</span></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- New conversation modal: individual conversations, never a group -->
+<div class="modal fade" id="new-conversation-modal" tabindex="-1" aria-labelledby="new-conversation-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="new-conversation-title">Nouvelle conversation</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">
+                    Chaque destinataire sélectionné obtient une conversation individuelle.
+                    Aucun groupe n'est créé.
+                </p>
+                <input class="form-control mb-2" id="new-conversation-search" type="search"
+                       placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur">
+                <div class="user-select-list" id="user-select-list"></div>
+                <p class="text-muted small mt-2 mb-0" id="selected-count">0 destinataire sélectionné</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary btn-sm" id="start-conversations-button">
+                    Ouvrir les conversations
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
